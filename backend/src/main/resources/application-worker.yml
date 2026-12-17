@@ -1,0 +1,3 @@
+spring:
+  main:
+    web-application-type: none   # the worker profile has no HTTP server; it only consumes the Redis job queue

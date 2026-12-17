@@ -1,11 +1,15 @@
 name: nexavise-sentinel
 x-backend-env: &env
   SENTINEL_SECRET_KEY: ${SENTINEL_SECRET_KEY:?copy .env.example to .env and set SENTINEL_SECRET_KEY}
-  SENTINEL_DATABASE_URL: postgresql+psycopg2://sentinel:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/sentinel
+  SENTINEL_DATABASE_URL: jdbc:postgresql://db:5432/sentinel
+  SENTINEL_DB_USER: sentinel
+  SENTINEL_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
   SENTINEL_REDIS_URL: redis://redis:6379/0
   SENTINEL_CORS_ORIGINS: http://localhost:8080,http://localhost:5173
   SENTINEL_BOOTSTRAP_ADMIN_EMAIL: ${SENTINEL_BOOTSTRAP_ADMIN_EMAIL:-}
   SENTINEL_BOOTSTRAP_ADMIN_PASSWORD: ${SENTINEL_BOOTSTRAP_ADMIN_PASSWORD:-}
+  SENTINEL_SEED_DEMO: ${SENTINEL_SEED_DEMO:-false}
+  SENTINEL_DEMO_PASSWORD: ${SENTINEL_DEMO_PASSWORD:-}
 services:
   db:
     image: postgres:16-alpine
@@ -17,24 +21,24 @@ services:
     image: redis:7-alpine
     networks: [backend]
   api:
-    build: ./backend
+    build: {context: ./backend, target: api}
     environment: *env
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_started}}
     ports: ["8000:8000"]
     networks: [backend, frontend]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-  worker:                       # isolated scanner container: separate image, no published ports, locked down
-    build: {context: ./backend, dockerfile: Dockerfile.worker}
+  worker:                       # isolated scanner container: separate image target, no published ports, locked down
+    build: {context: ./backend, target: worker}
     environment: *env
-    depends_on: [db, redis]
+    depends_on: {db: {condition: service_healthy}, redis: {condition: service_started}}
     networks: [backend, scan]   # 'scan' is the only network that can reach assessment targets
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     read_only: true
     tmpfs: ["/tmp", "/home/sentinel/.config"]
     mem_limit: 1g
-    pids_limit: 256
+    pids_limit: 512
   web:
     build: ./frontend
     ports: ["8080:80"]

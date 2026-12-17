@@ -1,0 +1,329 @@
+{
+ "www.acme.lab.sentinel.local": {
+  "ip": "203.0.113.10",
+  "dns": {
+   "A": [
+    "203.0.113.10"
+   ],
+   "PTR": [
+    "www.acme.example"
+   ]
+  },
+  "services": [
+   {
+    "port": 80,
+    "protocol": "tcp",
+    "service": "http",
+    "product": "Apache httpd",
+    "version": "2.4.49",
+    "http": {
+     "status": 301,
+     "title": "Moved",
+     "server": "Apache/2.4.49 (Unix)"
+    }
+   },
+   {
+    "port": 443,
+    "protocol": "tcp",
+    "service": "https",
+    "product": "Apache httpd",
+    "version": "2.4.49",
+    "http": {
+     "status": 200,
+     "title": "Acme Corp",
+     "server": "Apache/2.4.49 (Unix)"
+    }
+   }
+  ],
+  "nuclei": [
+   {
+    "template-id": "CVE-2021-41773",
+    "matched-at": "https://www.acme.lab.sentinel.local/cgi-bin/.%2e/.%2e/etc/passwd",
+    "host": "https://www.acme.lab.sentinel.local/cgi-bin/.%2e/.%2e/etc/passwd",
+    "extracted-results": [
+     "root:x:0:0:root:/root:/bin/bash"
+    ],
+    "info": {
+     "name": "Apache HTTP Server 2.4.49 - Path Traversal and RCE",
+     "severity": "critical",
+     "tags": [
+      "cve",
+      "kev",
+      "rce",
+      "apache"
+     ],
+     "description": "A flaw in path normalisation in Apache 2.4.49 allows files outside the document root to be read and, with CGI enabled, remote code execution.",
+     "remediation": "Upgrade Apache HTTP Server to 2.4.51 or later and ensure 'Require all denied' is set on directories outside the document root.",
+     "reference": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2021-41773"
+     ],
+     "classification": {
+      "cve-id": [
+       "CVE-2021-41773"
+      ],
+      "cvss-score": 9.8
+     }
+    }
+   },
+   {
+    "template-id": "git-config",
+    "matched-at": "https://www.acme.lab.sentinel.local/.git/config",
+    "host": "https://www.acme.lab.sentinel.local/.git/config",
+    "extracted-results": [],
+    "info": {
+     "name": "Git Config File Exposure",
+     "severity": "medium",
+     "tags": [
+      "exposure",
+      "git"
+     ],
+     "description": "The /.git/config file is publicly readable and can leak repository URLs and credentials.",
+     "remediation": "Block access to dot-directories at the web server and remove .git from deployed artifacts.",
+     "reference": [],
+     "classification": {
+      "cve-id": null,
+      "cvss-score": null
+     }
+    }
+   },
+   {
+    "template-id": "http-missing-security-headers",
+    "matched-at": "https://www.acme.lab.sentinel.local/",
+    "host": "https://www.acme.lab.sentinel.local/",
+    "extracted-results": [],
+    "info": {
+     "name": "Missing Security Headers",
+     "severity": "info",
+     "tags": [
+      "misconfig",
+      "headers"
+     ],
+     "description": "Content-Security-Policy and X-Frame-Options are not set.",
+     "remediation": "Add CSP, X-Frame-Options and X-Content-Type-Options response headers.",
+     "reference": [],
+     "classification": {
+      "cve-id": null,
+      "cvss-score": null
+     }
+    }
+   }
+  ]
+ },
+ "portal.acme.lab.sentinel.local": {
+  "ip": "203.0.113.25",
+  "dns": {
+   "A": [
+    "203.0.113.25"
+   ]
+  },
+  "services": [
+   {
+    "port": 443,
+    "protocol": "tcp",
+    "service": "https",
+    "product": "nginx",
+    "version": "1.18.0",
+    "http": {
+     "status": 200,
+     "title": "Acme Customer Portal",
+     "server": "nginx/1.18.0"
+    }
+   },
+   {
+    "port": 8080,
+    "protocol": "tcp",
+    "service": "http",
+    "product": "Apache Tomcat",
+    "version": "9.0.30",
+    "http": {
+     "status": 200,
+     "title": "Apache Tomcat/9.0.30",
+     "server": "Apache-Coyote/1.1"
+    }
+   }
+  ],
+  "nuclei": [
+   {
+    "template-id": "tomcat-default-login",
+    "matched-at": "http://portal.acme.lab.sentinel.local:8080/manager/html",
+    "host": "http://portal.acme.lab.sentinel.local:8080/manager/html",
+    "extracted-results": [
+     "tomcat:***"
+    ],
+    "info": {
+     "name": "Apache Tomcat Manager Default Credentials",
+     "severity": "high",
+     "tags": [
+      "default-login",
+      "tomcat"
+     ],
+     "description": "The Tomcat manager application accepts a vendor default credential pair, allowing deployment of arbitrary WAR files.",
+     "remediation": "Change all default credentials, restrict /manager to an admin network and remove it if unused.",
+     "reference": [],
+     "classification": {
+      "cve-id": null,
+      "cvss-score": null
+     }
+    }
+   },
+   {
+    "template-id": "CVE-2020-1938",
+    "matched-at": "portal.acme.lab.sentinel.local:8009",
+    "host": "portal.acme.lab.sentinel.local:8009",
+    "extracted-results": [],
+    "info": {
+     "name": "Apache Tomcat AJP File Read/Inclusion (Ghostcat)",
+     "severity": "high",
+     "tags": [
+      "cve",
+      "tomcat",
+      "ajp"
+     ],
+     "description": "The AJP connector is exposed and allows reading web application files.",
+     "remediation": "Upgrade to Tomcat 9.0.31+, disable the AJP connector or require a secret.",
+     "reference": [],
+     "classification": {
+      "cve-id": [
+       "CVE-2020-1938"
+      ],
+      "cvss-score": 8.1
+     }
+    }
+   }
+  ]
+ },
+ "app01.corp.lab.sentinel.local": {
+  "ip": "10.20.1.21",
+  "dns": {
+   "A": [
+    "10.20.1.21"
+   ]
+  },
+  "services": [
+   {
+    "port": 22,
+    "protocol": "tcp",
+    "service": "ssh",
+    "product": "OpenSSH",
+    "version": "7.4",
+    "http": null
+   },
+   {
+    "port": 8080,
+    "protocol": "tcp",
+    "service": "http",
+    "product": "Jetty",
+    "version": "9.4.z",
+    "http": {
+     "status": 403,
+     "title": "Jenkins",
+     "server": "Jetty(9.4.z-SNAPSHOT)"
+    }
+   }
+  ],
+  "nuclei": [
+   {
+    "template-id": "jenkins-default-login",
+    "matched-at": "http://app01.corp.lab.sentinel.local:8080/login",
+    "host": "http://app01.corp.lab.sentinel.local:8080/login",
+    "extracted-results": [],
+    "info": {
+     "name": "Jenkins Default Login",
+     "severity": "high",
+     "tags": [
+      "default-login",
+      "jenkins"
+     ],
+     "description": "Jenkins accepts a default administrative credential; the script console allows arbitrary command execution on the build host.",
+     "remediation": "Set strong unique admin credentials, enable SSO and disable the script console for non-admins.",
+     "reference": [],
+     "classification": {
+      "cve-id": null,
+      "cvss-score": null
+     }
+    }
+   }
+  ]
+ },
+ "db01.corp.lab.sentinel.local": {
+  "ip": "10.20.1.30",
+  "dns": {
+   "A": [
+    "10.20.1.30"
+   ]
+  },
+  "services": [
+   {
+    "port": 22,
+    "protocol": "tcp",
+    "service": "ssh",
+    "product": "OpenSSH",
+    "version": "8.9",
+    "http": null
+   },
+   {
+    "port": 5432,
+    "protocol": "tcp",
+    "service": "postgresql",
+    "product": "PostgreSQL DB",
+    "version": "13.4",
+    "http": null
+   },
+   {
+    "port": 6379,
+    "protocol": "tcp",
+    "service": "redis",
+    "product": "Redis key-value store",
+    "version": "5.0.7",
+    "http": null
+   }
+  ],
+  "nuclei": []
+ },
+ "files01.corp.lab.sentinel.local": {
+  "ip": "10.20.2.15",
+  "dns": {
+   "A": [
+    "10.20.2.15"
+   ]
+  },
+  "services": [
+   {
+    "port": 445,
+    "protocol": "tcp",
+    "service": "microsoft-ds",
+    "product": "Samba smbd",
+    "version": "4.6.2",
+    "http": null
+   }
+  ],
+  "nuclei": []
+ },
+ "dev01.corp.lab.sentinel.local": {
+  "ip": "10.20.1.45",
+  "dns": {
+   "A": [
+    "10.20.1.45"
+   ]
+  },
+  "services": [
+   {
+    "port": 23,
+    "protocol": "tcp",
+    "service": "telnet",
+    "product": "Linux telnetd",
+    "version": null,
+    "http": null
+   },
+   {
+    "port": 22,
+    "protocol": "tcp",
+    "service": "ssh",
+    "product": "OpenSSH",
+    "version": "7.2",
+    "http": null
+   }
+  ],
+  "nuclei": []
+ }
+}

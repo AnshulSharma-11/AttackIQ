@@ -11,7 +11,7 @@ I chose depth on the core workflow over breadth: a partial feature set that work
 controls actually enforced and tested.
 
 ## 2. Key design decisions
-**Pipeline separation.** The API only validates, authorises and *enqueues*. Execution happens in `worker_core.process_job`
+**Pipeline separation.** The API only validates, authorises and *enqueues*. Execution happens in `JobRunner.process`
 inside a separate image that is the only place nmap and nuclei exist. The same code path runs in tests and seeding, so
 the demo exercises the real parsers, de-duplication, risk and graph code.
 
@@ -32,30 +32,32 @@ finds routes to criticality 4 to 5 assets; the best route per (entry, target) is
 finding scores (+5), and the best path contributes 30% of the project score.
 
 **Why not Neo4j.** The brief allows an equivalent. At MVP scale a relational graph avoids a fourth service, keeps tenant
-isolation in one place, and is easier to test. The path module is isolated behind `analyze_paths`/`path_dict` so it can be swapped.
+isolation in one place, and is easier to test. The path module is isolated behind `AttackPaths.analyze`/`Views.path` so it can be swapped.
 
 ## 3. Security controls and how they map to the brief
 | Requirement | Control | Evidence |
 |---|---|---|
-| Only scan authorised assets | Attestation on creation; analysts' assets are `pending`; admin approval; 403 at `/scans`; **re-checked in the worker** | `test_authorization_gate_and_rbac` |
+| Only scan authorised assets | Attestation on creation; analysts' assets are `pending`; admin approval; 403 at `/scans`; **re-checked in the worker** | `FlowTest.authorizationGateAndRbac` |
 | Isolated workers | Separate worker image, non-root, `cap_drop: ALL`, read-only FS, mem/pid limits, dedicated `scan` network, DB/Redis on internal network | `docker-compose.yml`, `Dockerfile.worker` |
-| No destructive behaviour | Nmap connect scan with light version detection; nuclei `-etags dos,fuzz,intrusive,bruteforce`; no exploitation, persistence or credential harvesting code exists | `scanners.py` |
-| Validate/sanitise scanner output | defusedxml (no XXE/entity expansion), JSON parsed defensively, control characters stripped, lengths capped, severity clamped to a whitelist; output only rendered as text or `html.escape`d in a sandboxed iframe | `test_parsers_sanitise`, `test_reports_escape_and_audit` |
-| Tenant/project authorisation on every operation | `project_for()` resolves every project through the caller's organisation; item routes load the item then check its project; cross-tenant -> 404 | `test_tenant_isolation` (8 routes) |
-| No hard-coded secrets | `pydantic-settings` from env; no default `SECRET_KEY`; compose uses `${VAR:?}`; demo password generated | `config.py`, `.env.example` |
-| Audit log | Logins (including failures), project/asset/scan/finding/report/user/attack-path actions, worker scan outcomes | `test_reports_escape_and_audit` |
-| Secure auth | bcrypt, short-lived access tokens + refresh tokens with type claim, login throttling, deactivated users rejected | `test_login_and_refresh` |
-| Command injection | Targets validated by allow-list regex, must not start with `-`; subprocess argument lists with `shell=False`; nuclei URLs must stay on the asset's host | `parse_target`, `validate_host` |
+| No destructive behaviour | Nmap connect scan with light version detection; nuclei `-etags dos,fuzz,intrusive,bruteforce`; no exploitation, persistence or credential harvesting code exists | `Scanners.java` |
+| Validate/sanitise scanner output | JAXP with DOCTYPE disabled (no XXE/entity expansion; verified by a runtime check), JSON parsed defensively, control characters stripped, lengths capped, severity clamped to a whitelist; output only rendered as text or `html.escape`d in a sandboxed iframe | `FlowTest.parsersSanitise` and the Harness checks, `FlowTest.reportsAndAudit` |
+| Tenant/project authorisation on every operation | `Access.project()` resolves every project through the caller's organisation; item routes load the item then check its project; cross-tenant -> 404 | `FlowTest.tenantIsolation` (8 routes) |
+| No hard-coded secrets | Spring `@Value` from environment; no default `SECRET_KEY`; compose uses `${VAR:?}`; demo password generated | `Core.java` (Cfg), `.env.example` |
+| Audit log | Logins (including failures), project/asset/scan/finding/report/user/attack-path actions, worker scan outcomes | `FlowTest.reportsAndAudit` |
+| Secure auth | bcrypt (spring-security-crypto), short-lived access tokens + refresh tokens with type claim, login throttling, deactivated users rejected | `FlowTest.loginRefreshAndTokenTypes` |
+| Command injection | Targets validated by allow-list regex, must not start with `-`; `ProcessBuilder` argument arrays (no shell); nuclei URLs must stay on the asset's host | `Targets.parse`, `Scanners.validateHost` |
 
 Threats considered: SSRF/scope creep (host pinned to the asset, approval gate), option injection, XML bombs, stored XSS via
 scanner output, IDOR across tenants, privilege escalation (analyst approving assets or accepting risk), worker resource
 exhaustion (timeout, cancellation, limits), brute-force login.
 
-## 4. Testing
-`backend/tests/test_flow.py` (9 tests): login/refresh/token-type, login throttling, full pipeline outputs on lab targets (assets, services, findings,
+## 4. Testing and verification status
+The Java edition could not be built with real Spring in the authoring environment (Maven Central unreachable). Verified: full `javac` type-check against API stubs (101 classes; injected error caught) and a runtime harness of 24 logic checks (targets, nmap parsing/XXE, rules, nuclei, sanitising). The Python edition of the same design passed all 9 end-to-end tests and a live nmap run.
+
+`backend/src/test/java/.../FlowTest.java` (8 tests; written but not yet executed, see above): login/refresh/token-type, login throttling, full pipeline outputs on lab targets (assets, services, findings,
 evidence, score factors, attack paths, overview), de-duplication on re-scan, authorisation gate and RBAC, false-positive score
 behaviour, tenant isolation, report escaping and audit coverage, parser hardening.
 
 ## 5. Known gaps and next steps
-See "Assumptions and limitations" in the README. Highest priority: run the container build and a live Nuclei lab scan, add per-IP throttling, let the worker report results through a scoped API instead of direct DB access, and add
+See "Assumptions and limitations" in the README. Highest priority: run `mvn verify` and the container build, then a live Nuclei lab scan, add per-IP throttling, let the worker report results through a scoped API instead of direct DB access, and add
 Neo4j-backed path queries and scheduled re-scans with change detection.

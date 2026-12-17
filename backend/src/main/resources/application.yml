@@ -1,0 +1,34 @@
+server:
+  port: 8000
+spring:
+  datasource:
+    # Dev default is a local H2 file. docker-compose points this at PostgreSQL.
+    url: ${SENTINEL_DATABASE_URL:jdbc:h2:file:./sentinel;MODE=PostgreSQL}
+    username: ${SENTINEL_DB_USER:sa}
+    password: ${SENTINEL_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update          # MVP: schema derived from the entities; see docs/schema.sql. Flyway is the production follow-up.
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: false
+  data:
+    redis:
+      url: ${SENTINEL_REDIS_URL:redis://localhost:6379/0}
+sentinel:
+  secret-key: ${SENTINEL_SECRET_KEY}          # required, no default, >= 32 chars
+  access-minutes: ${SENTINEL_ACCESS_MINUTES:30}
+  refresh-days: ${SENTINEL_REFRESH_DAYS:7}
+  eager: ${SENTINEL_EAGER:false}              # run jobs inline (tests / no-Redis dev only; bypasses worker isolation)
+  scan-timeout: ${SENTINEL_SCAN_TIMEOUT:900}
+  cors-origins: ${SENTINEL_CORS_ORIGINS:http://localhost:5173}
+  bootstrap-admin-email: ${SENTINEL_BOOTSTRAP_ADMIN_EMAIL:}
+  bootstrap-admin-password: ${SENTINEL_BOOTSTRAP_ADMIN_PASSWORD:}
+  seed-demo: ${SENTINEL_SEED_DEMO:false}
+  demo-password: ${SENTINEL_DEMO_PASSWORD:}
+  worker-threads: ${SENTINEL_WORKER_THREADS:2}
+springdoc:
+  swagger-ui:
+    path: /docs
