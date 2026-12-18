@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 /** End-to-end test of the complete workflow and of the security properties the assignment asks for (H2, inline jobs, simulated lab targets). */
 @SpringBootTest(properties = {"SENTINEL_SECRET_KEY=test-secret-key-0123456789-abcdefghijklmnop", "sentinel.eager=true",
+        "sentinel.seed-demo=false",
         "spring.datasource.url=jdbc:h2:mem:sentinel;MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "spring.datasource.username=sa", "spring.datasource.password="})
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

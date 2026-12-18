@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends nmap curl unzip
  && A=$(dpkg --print-architecture) && curl -fsSL -o /tmp/n.zip \
     "https://github.com/projectdiscovery/nuclei/releases/download/v${NUCLEI_VERSION}/nuclei_${NUCLEI_VERSION}_linux_${A}.zip" \
  && unzip /tmp/n.zip nuclei -d /usr/local/bin && rm /tmp/n.zip && apt-get purge -y curl unzip && rm -rf /var/lib/apt/lists/*
-RUN useradd -m -u 10001 sentinel
+RUN useradd -m -u 10001 sentinel && mkdir -p /home/sentinel/.config/nuclei /home/sentinel/nuclei-templates && chown -R sentinel:sentinel /home/sentinel
 COPY --from=build /app.jar /app/app.jar
 USER sentinel
 RUN nuclei -update-templates -silent || true
