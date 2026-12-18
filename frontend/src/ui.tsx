@@ -58,3 +58,6 @@ export function PathChain({ path }: { path: any }) {
     </div>
   );
 }
+
+export const toast = (msg: string, tone: "ok" | "bad" = "ok") =>
+  window.dispatchEvent(new CustomEvent("sentinel:toast", { detail: { msg, tone } }));

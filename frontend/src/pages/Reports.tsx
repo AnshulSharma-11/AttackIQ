@@ -9,7 +9,7 @@ export default function Reports() {
   const [view, setView] = useState<any>(null); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const make = async (kind: string) => { setBusy(true); setErr(null); try { const r = await api("/reports", { body: { project_id: project.id, kind } }); list.reload(); open(r.id); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
   const open = async (id: number) => { try { setView(await api(`/reports/${id}`)); } catch (e: any) { setErr(e.message); } };
-  const download = async (id: number) => { const r = await api(`/reports/${id}/download`, { raw: true }); const u = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = u; a.download = `sentinel-report-${id}.html`; a.click(); URL.revokeObjectURL(u); };
+  const download = async (id: number) => { const r = await api(`/reports/${id}/download`, { raw: true }); const u = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = u; a.download = `attackiq-report-${id}.html`; a.click(); URL.revokeObjectURL(u); };
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-semibold">Reports</h1>

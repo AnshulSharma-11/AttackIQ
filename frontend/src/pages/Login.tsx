@@ -22,7 +22,7 @@ export default function Login({ onLogin, chooseOnly, user, projects }: { onLogin
     <div className="grid min-h-screen md:grid-cols-[1fr_1.1fr]">
       <div className="flex flex-col justify-end bg-harbor p-10 text-slate-100">
         <p className="max-w-md text-3xl font-semibold leading-tight">What do we have, what is vulnerable, what matters most, and how do the weaknesses connect?</p>
-        <p className="mt-4 max-w-md text-sm text-teal-100/70">Nexavise Sentinel only assesses assets that an administrator has approved for scanning.</p>
+        <p className="mt-4 max-w-md text-sm text-teal-100/70">AttackIQ only assesses assets that an administrator has approved for scanning.</p>
       </div>
       <div className="flex items-center justify-center p-8">
         {!session ? (

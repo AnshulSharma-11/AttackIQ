@@ -4,6 +4,7 @@ import { useApp } from "../store";
 import { Chip, Empty, Err, Panel, btn, btn2, useLoad, when } from "../ui";
 
 const tone = (s: string) => ({ completed: "ok", failed: "bad", cancelled: "mute", running: "info", queued: "warn" } as any)[s] ?? "mute";
+const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
 export default function ScanCenter() {
   const { project } = useApp();
@@ -49,7 +50,7 @@ export default function ScanCenter() {
                   <div className="flex items-center gap-2"><Chip tone={tone(s.status)}>{s.status}</Chip>{(s.status === "queued" || s.status === "running") && <button className="text-sm text-rose-700 underline" onClick={async () => { await api(`/scans/${s.id}/cancel`, { method: "POST" }).catch((e) => setErr(e.message)); scans.reload(); }}>Cancel</button>}</div>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded bg-slate-200" role="progressbar" aria-valuenow={s.progress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-signal" style={{ width: `${s.progress}%` }} /></div>
-                {open === s.id && <table className="mt-2 w-full text-xs"><tbody>{s.jobs.map((j: any) => <tr key={j.id} className="border-t border-line"><td className="py-1 font-mono">{j.asset}</td><td>{j.tool}</td><td><Chip tone={tone(j.status)}>{j.status}</Chip></td><td className="text-slate-600">{j.error ? j.error : j.tool === "discovery" ? "" : `${j.findings_created} new, ${j.findings_updated} repeated`}</td></tr>)}</tbody></table>}
+                {open === s.id && <table className="mt-2 w-full text-xs"><tbody>{s.jobs.map((j: any) => <tr key={j.id} className="border-t border-line"><td className="py-1 font-mono">{j.asset}</td><td>{j.tool}</td><td><Chip tone={tone(j.status)}>{j.status}</Chip></td><td className="text-slate-600">{j.error ? stripAnsi(j.error) : j.tool === "discovery" ? "" : `${j.findings_created} new, ${j.findings_updated} repeated`}</td></tr>)}</tbody></table>}
               </li>))}</ul>)}
         </Panel>
       </div>

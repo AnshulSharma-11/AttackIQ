@@ -1,7 +1,7 @@
-# Nexavise Sentinel (MVP), Java / Spring Boot edition
+# AttackIQ (MVP), Java / Spring Boot edition
 
 Authorised attack-surface discovery, vulnerability assessment, transparent risk scoring and attack-path
-intelligence. Built for the 7-day Nexavise Consulting assignment. It answers one question:
+intelligence. AttackIQ answers one question:
 **what do we have, what is vulnerable, what matters most, and how could weaknesses connect?**
 
 ```
